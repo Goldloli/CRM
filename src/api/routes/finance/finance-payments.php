@@ -106,6 +106,7 @@ $app->group('/payments', function (RouteCollectorProxy $group) use ($listRows): 
      *     @OA\Response(response=400, description="Validation error (type other than Pledge or Payment, fund, check number, date, or a deposit on a pledge)"),
      *     @OA\Response(response=401, description="Unauthorized"),
      *     @OA\Response(response=403, description="Finance role required"),
+     *     @OA\Response(response=409, description="Deposit is closed"),
      *     @OA\Response(response=500, description="Database error")
      * )
      */
@@ -119,6 +120,8 @@ $app->group('/payments', function (RouteCollectorProxy $group) use ($listRows): 
             $groupPayment = $financialService->submitPledgeOrPayment($payment);
         } catch (\PDOException | PropelException $e) {
             return SlimUtils::renderErrorJSON($response, gettext('Failed to create pledge'), [], 500, $e, $request);
+        } catch (\DomainException $e) {
+            return SlimUtils::renderErrorJSON($response, $e->getMessage(), [], 409);
         } catch (\Exception $e) {
             return SlimUtils::renderErrorJSON($response, $e->getMessage(), [], 400, $e, $request);
         }
@@ -454,6 +457,7 @@ $app->group('/payments', function (RouteCollectorProxy $group) use ($listRows): 
      *     @OA\Response(response=400, description="Validation error (invalid date, fund, check number, etc.)"),
      *     @OA\Response(response=401, description="Unauthorized"),
      *     @OA\Response(response=403, description="Finance role required"),
+     *     @OA\Response(response=409, description="Deposit is closed"),
      *     @OA\Response(response=500, description="Database error")
      * )
      */
@@ -477,6 +481,8 @@ $app->group('/payments', function (RouteCollectorProxy $group) use ($listRows): 
             $groupPayment = $financialService->submitPledgeOrPayment($payment);
         } catch (\PDOException | PropelException $e) {
             return SlimUtils::renderErrorJSON($response, gettext('Failed to create pledge'), [], 500, $e, $request);
+        } catch (\DomainException $e) {
+            return SlimUtils::renderErrorJSON($response, $e->getMessage(), [], 409);
         } catch (\Exception $e) {
             return SlimUtils::renderErrorJSON($response, $e->getMessage(), [], 400, $e, $request);
         } catch (\Throwable $e) {
@@ -640,7 +646,8 @@ $app->group('/payments', function (RouteCollectorProxy $group) use ($listRows): 
      *     @OA\Response(response=400, description="Invalid or missing group key"),
      *     @OA\Response(response=401, description="Unauthorized"),
      *     @OA\Response(response=403, description="Finance role required"),
-     *     @OA\Response(response=404, description="Pledge group not found")
+     *     @OA\Response(response=404, description="Pledge group not found"),
+     *     @OA\Response(response=409, description="Deposit is closed")
      * )
      */
     $group->delete('/{groupKey}', function (Request $request, Response $response, array $args): Response {
@@ -655,6 +662,8 @@ $app->group('/payments', function (RouteCollectorProxy $group) use ($listRows): 
             return SlimUtils::renderSuccessJSON($response);
         } catch (\InvalidArgumentException $e) {
             return SlimUtils::renderErrorJSON($response, gettext('Pledge group not found'), [], 404);
+        } catch (\DomainException $e) {
+            return SlimUtils::renderErrorJSON($response, $e->getMessage(), [], 409);
         } catch (\Throwable $e) {
             return SlimUtils::renderErrorJSON($response, gettext('Failed to delete pledge'), [], 500, $e, $request);
         }
